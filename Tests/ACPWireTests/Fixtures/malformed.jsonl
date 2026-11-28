@@ -1,0 +1,23 @@
+{"comment": "Malformed and unexpected input gets JSON-RPC errors (or is ignored) and the connection keeps working."}
+{"sendRaw": "this is not json"}
+{"expect": {"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "Parse error"}}}
+{"sendRaw": "{\"jsonrpc\": \"2.0\", \"id\": 7, \"method\": \"initialize\""}
+{"expect": {"jsonrpc": "2.0", "id": null, "error": {"code": -32700, "message": "Parse error"}}}
+{"sendRaw": "[1, 2, 3]"}
+{"expect": {"jsonrpc": "2.0", "id": null, "error": {"code": -32600, "message": "Message is not a JSON object"}}}
+{"send": {"id": 1, "method": "initialize", "params": {"protocolVersion": 1}}}
+{"expect": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32600, "message": "Missing or unsupported \"jsonrpc\" version"}}}
+{"send": {"jsonrpc": "2.0", "id": 2, "method": "session/fork", "params": {"sessionId": "old", "cwd": "/p"}}}
+{"expect": {"jsonrpc": "2.0", "id": 2, "error": {"code": -32601, "message": "Method not found: session/fork"}}}
+{"send": {"jsonrpc": "2.0", "id": 3, "method": "session/new", "params": {"mcpServers": []}}}
+{"expect": {"jsonrpc": "2.0", "id": 3, "error": {"code": -32602, "message": "Invalid params: missing field \"cwd\""}}}
+{"send": {"jsonrpc": "2.0", "id": 4, "method": "session/prompt", "params": {"sessionId": "sess-1", "prompt": "hello"}}}
+{"expect": {"jsonrpc": "2.0", "id": 4, "error": {"code": -32602, "message": "Invalid params: wrong type for \"prompt\""}}}
+{"comment": "Unknown notifications, stray responses and blank lines produce no output."}
+{"send": {"jsonrpc": "2.0", "method": "$/cancel_request", "params": {"requestId": 3}}}
+{"send": {"jsonrpc": "2.0", "id": 99, "result": {}}}
+{"sendRaw": ""}
+{"sendRaw": "   "}
+{"comment": "CRLF line endings are tolerated, and string IDs are echoed back."}
+{"sendRaw": "{\"jsonrpc\": \"2.0\", \"id\": \"init-str\", \"method\": \"initialize\", \"params\": {\"protocolVersion\": 1}}\r"}
+{"expect": {"jsonrpc": "2.0", "id": "init-str", "result": {"protocolVersion": 1, "agentCapabilities": {"loadSession": true, "promptCapabilities": {"image": false, "audio": false, "embeddedContext": true}, "sessionCapabilities": {"resume": {}, "close": {}}}, "authMethods": [{"type": "agent", "id": "apple-account", "name": "Apple Account (Private Cloud Compute)", "description": "Requires Apple Intelligence and an iCloud sign-in on this Mac."}], "agentInfo": {"name": "fm-acp", "title": "Foundation Models", "version": "0.1.0"}}}}

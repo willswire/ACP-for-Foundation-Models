@@ -1,0 +1,7 @@
+{"comment": "Zed's initialize handshake, then authenticate with the advertised and an unknown method."}
+{"send": {"jsonrpc": "2.0", "id": 0, "method": "initialize", "params": {"protocolVersion": 1, "clientCapabilities": {"fs": {"readTextFile": true, "writeTextFile": true}, "terminal": true, "_meta": {"terminal_output": true}}, "clientInfo": {"name": "zed", "title": "Zed", "version": "0.230.0"}}}}
+{"expect": {"jsonrpc": "2.0", "id": 0, "result": {"protocolVersion": 1, "agentCapabilities": {"loadSession": true, "promptCapabilities": {"image": false, "audio": false, "embeddedContext": true}, "sessionCapabilities": {"resume": {}, "close": {}}}, "authMethods": [{"type": "agent", "id": "apple-account", "name": "Apple Account (Private Cloud Compute)", "description": "Requires Apple Intelligence and an iCloud sign-in on this Mac."}], "agentInfo": {"name": "fm-acp", "title": "Foundation Models", "version": "0.1.0"}}}}
+{"send": {"jsonrpc": "2.0", "id": 1, "method": "authenticate", "params": {"methodId": "apple-account"}}}
+{"expect": {"jsonrpc": "2.0", "id": 1, "result": {}}}
+{"send": {"jsonrpc": "2.0", "id": 2, "method": "authenticate", "params": {"methodId": "github"}}}
+{"expect": {"jsonrpc": "2.0", "id": 2, "error": {"code": -32602, "message": "Invalid params: unknown auth method \"github\""}}}

@@ -1,0 +1,9 @@
+dist/
+.build/
+.swiftpm/
+
+# Xcode per-user state
+xcuserdata/
+
+# Finder
+.DS_Store

@@ -1,0 +1,7 @@
+{"comment": "session/set_config_option returns every option, and an unknown value is invalid params."}
+{"send": {"jsonrpc": "2.0", "id": 1, "method": "session/set_config_option", "params": {"sessionId": "sess-1", "configId": "model", "value": "system"}}}
+{"expect": {"jsonrpc": "2.0", "id": 1, "result": {"configOptions": [{"id": "model", "name": "Model", "category": "model", "type": "select", "currentValue": "system", "options": [{"value": "pcc", "name": "PCC"}, {"value": "system", "name": "System"}]}]}}}
+{"send": {"jsonrpc": "2.0", "id": 2, "method": "session/set_config_option", "params": {"sessionId": "sess-1", "configId": "model", "value": "pcc"}}}
+{"expect": {"jsonrpc": "2.0", "id": 2, "result": {"configOptions": [{"id": "model", "name": "Model", "category": "model", "type": "select", "currentValue": "pcc", "options": [{"value": "pcc", "name": "PCC"}, {"value": "system", "name": "System"}]}, {"id": "mode", "name": "Reasoning", "category": "mode", "type": "select", "currentValue": "light", "options": [{"value": "light", "name": "Light"}, {"value": "deep", "name": "Deep"}]}]}}}
+{"send": {"jsonrpc": "2.0", "id": 3, "method": "session/set_config_option", "params": {"sessionId": "sess-1", "configId": "model", "value": "gpt"}}}
+{"expect": {"jsonrpc": "2.0", "id": 3, "error": {"code": -32602, "message": "Invalid params: unknown value \"gpt\" for \"model\""}}}

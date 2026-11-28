@@ -1,0 +1,15 @@
+{"comment": "session/load replays the conversation before responding, session/resume restores a known session without replaying it, unknown sessions fail with -32002, and session/close always succeeds."}
+{"send": {"jsonrpc": "2.0", "id": 0, "method": "session/load", "params": {"sessionId": "sess-1", "cwd": "/Users/you/project", "mcpServers": []}}}
+{"expect": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "sess-1", "update": {"sessionUpdate": "user_message_chunk", "content": {"type": "text", "text": "hello"}}}}}
+{"expect": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "sess-1", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Hello there."}}}}}
+{"expect": {"jsonrpc": "2.0", "id": 0, "result": {"modes": {"currentModeId": "light", "availableModes": [{"id": "light", "name": "Light", "description": "Faster answers"}, {"id": "deep", "name": "Deep", "description": "More reasoning"}]}}}}
+{"send": {"jsonrpc": "2.0", "id": 10, "method": "session/load", "params": {"sessionId": "sess-9", "cwd": "/Users/you/project", "mcpServers": []}}}
+{"expect": {"jsonrpc": "2.0", "id": 10, "error": {"code": -32002, "message": "Unknown session sess-9"}}}
+{"send": {"jsonrpc": "2.0", "id": 1, "method": "session/resume", "params": {"sessionId": "sess-1", "cwd": "/Users/you/project", "mcpServers": []}}}
+{"expect": {"jsonrpc": "2.0", "id": 1, "result": {"modes": {"currentModeId": "deep", "availableModes": [{"id": "light", "name": "Light", "description": "Faster answers"}, {"id": "deep", "name": "Deep", "description": "More reasoning"}]}}}}
+{"send": {"jsonrpc": "2.0", "id": 2, "method": "session/resume", "params": {"sessionId": "sess-9", "cwd": "/Users/you/project"}}}
+{"expect": {"jsonrpc": "2.0", "id": 2, "error": {"code": -32002, "message": "Unknown session sess-9"}}}
+{"send": {"jsonrpc": "2.0", "id": 3, "method": "session/close", "params": {"sessionId": "sess-1"}}}
+{"expect": {"jsonrpc": "2.0", "id": 3, "result": {}}}
+{"send": {"jsonrpc": "2.0", "id": 4, "method": "session/close", "params": {"sessionId": "sess-9"}}}
+{"expect": {"jsonrpc": "2.0", "id": 4, "result": {}}}

@@ -1,0 +1,9 @@
+{"comment": "session/new with modes, auth_required, and session/set_mode."}
+{"send": {"jsonrpc": "2.0", "id": 1, "method": "session/new", "params": {"cwd": "/Users/you/project", "mcpServers": []}}}
+{"expect": {"jsonrpc": "2.0", "id": 1, "result": {"sessionId": "sess-1", "modes": {"currentModeId": "light", "availableModes": [{"id": "light", "name": "Light", "description": "Faster answers"}, {"id": "deep", "name": "Deep", "description": "More reasoning"}]}}}}
+{"send": {"jsonrpc": "2.0", "id": 2, "method": "session/new", "params": {"cwd": "/needs-auth", "mcpServers": [{"name": "fs", "command": "/usr/bin/true", "args": [], "env": []}]}}}
+{"expect": {"jsonrpc": "2.0", "id": 2, "error": {"code": -32000, "message": "Authentication required"}}}
+{"send": {"jsonrpc": "2.0", "id": 3, "method": "session/set_mode", "params": {"sessionId": "sess-1", "modeId": "deep"}}}
+{"expect": {"jsonrpc": "2.0", "id": 3, "result": {}}}
+{"send": {"jsonrpc": "2.0", "id": 4, "method": "session/set_mode", "params": {"sessionId": "sess-1", "modeId": "turbo"}}}
+{"expect": {"jsonrpc": "2.0", "id": 4, "error": {"code": -32602, "message": "Invalid params: unknown mode \"turbo\""}}}

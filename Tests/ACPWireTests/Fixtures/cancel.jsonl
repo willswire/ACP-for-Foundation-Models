@@ -1,0 +1,13 @@
+{"comment": "session/cancel mid-stream, then cancel while a permission request is pending (the client resolves it as cancelled)."}
+{"send": {"jsonrpc": "2.0", "id": 1, "method": "session/prompt", "params": {"sessionId": "sess-1", "prompt": [{"type": "text", "text": "wait"}]}}}
+{"expect": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "sess-1", "update": {"sessionUpdate": "agent_message_chunk", "content": {"type": "text", "text": "Working…"}}}}}
+{"send": {"jsonrpc": "2.0", "method": "session/cancel", "params": {"sessionId": "sess-1"}}}
+{"expect": {"jsonrpc": "2.0", "id": 1, "result": {"stopReason": "cancelled"}}}
+{"send": {"jsonrpc": "2.0", "id": 2, "method": "session/prompt", "params": {"sessionId": "sess-1", "prompt": [{"type": "text", "text": "edit"}]}}}
+{"expect": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "sess-1", "update": {"sessionUpdate": "tool_call", "toolCallId": "call-1", "title": "Edit main.swift", "kind": "edit", "status": "pending", "locations": [{"path": "/p/main.swift", "line": 1}], "rawInput": {"path": "main.swift", "old_string": "a", "new_string": "b"}}}}}
+{"expect": {"jsonrpc": "2.0", "id": 0, "method": "fs/read_text_file", "params": {"sessionId": "sess-1", "path": "/p/main.swift"}}}
+{"send": {"jsonrpc": "2.0", "id": 0, "result": {"content": "let a = 1\n"}}}
+{"expect": {"jsonrpc": "2.0", "id": 1, "method": "session/request_permission", "params": {"sessionId": "sess-1", "toolCall": {"toolCallId": "call-1", "content": [{"type": "diff", "path": "/p/main.swift", "oldText": "let a = 1\n", "newText": "let b = 1\n"}]}, "options": [{"optionId": "allow_once", "name": "Allow", "kind": "allow_once"}, {"optionId": "allow_always", "name": "Always Allow", "kind": "allow_always"}, {"optionId": "reject_once", "name": "Reject", "kind": "reject_once"}]}}}
+{"send": {"jsonrpc": "2.0", "method": "session/cancel", "params": {"sessionId": "sess-1"}}}
+{"send": {"jsonrpc": "2.0", "id": 1, "result": {"outcome": {"outcome": "cancelled"}}}}
+{"expect": {"jsonrpc": "2.0", "id": 2, "result": {"stopReason": "cancelled"}}}

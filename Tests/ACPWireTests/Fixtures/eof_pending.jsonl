@@ -1,0 +1,6 @@
+{"comment": "stdin closes while the agent waits on a client request: the request fails, the prompt gets its error response, and run() returns instead of hanging."}
+{"send": {"jsonrpc": "2.0", "id": 1, "method": "session/prompt", "params": {"sessionId": "sess-1", "prompt": [{"type": "text", "text": "edit"}]}}}
+{"expect": {"jsonrpc": "2.0", "method": "session/update", "params": {"sessionId": "sess-1", "update": {"sessionUpdate": "tool_call", "toolCallId": "call-1", "title": "Edit main.swift", "kind": "edit", "status": "pending", "locations": [{"path": "/p/main.swift", "line": 1}], "rawInput": {"path": "main.swift", "old_string": "a", "new_string": "b"}}}}}
+{"expect": {"jsonrpc": "2.0", "id": 0, "method": "fs/read_text_file", "params": {"sessionId": "sess-1", "path": "/p/main.swift"}}}
+{"closeInput": true}
+{"expect": {"jsonrpc": "2.0", "id": 1, "error": {"code": -32603, "message": "Connection closed"}}}
