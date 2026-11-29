@@ -20,10 +20,10 @@ Foundation Models ACP (binary `fm-acp`) is an [Agent Client Protocol](https://ag
 
 ## Naming
 
-- **ACP for Foundation Models**: the App Store Connect listing (the name TestFlight shows), the Xcode project (`App/ACP for Foundation Models.xcodeproj`), and the GitHub repo (`willswire/ACP-for-Foundation-Models`). In user-facing text, use it only where the user is sent to TestFlight.
+- **ACP for Foundation Models**: the App Store Connect listing (the name TestFlight shows) and the Xcode project (`App/ACP for Foundation Models.xcodeproj`). In user-facing text, use it only where the user is sent to TestFlight.
 - **Foundation Models ACP**: the app as installed — bundle `Foundation Models ACP.app`, window, Xcode target and scheme, and any user-facing text about the app.
 - **Foundation Models**: the agent as Zed shows it — the ACP Registry `name`, the agent's ACP `title`, and the Zed settings key.
-- **`fm-acp`**: binaries (`fm-acp`, `fm-acp-launcher`) and identifiers: bundle ID `com.willswire.fm-acp`, registry id, log subsystem, `FM_ACP_*` switches.
+- **`fm-acp`**: binaries (`fm-acp`, `fm-acp-launcher`) and identifiers: the GitHub repo (`willswire/fm-acp`), bundle ID `com.willswire.fm-acp`, registry id, log subsystem, `FM_ACP_*` switches.
 
 ## Standing rules
 
