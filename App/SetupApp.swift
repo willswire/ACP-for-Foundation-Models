@@ -60,8 +60,10 @@ struct SetupView: View {
             } header: {
                 Text("Folder Access")
             } footer: {
-                Text("Foundation Models ACP can list and search projects inside these folders. Grant a parent folder, such as ~/Developer, to cover every project in it. Reading and editing files works everywhere, through Zed.")
-                    .foregroundStyle(.secondary)
+                Text(
+                    "Foundation Models ACP can list and search projects inside these folders. Grant a parent folder, such as ~/Developer, to cover every project in it. Reading and editing files works everywhere, through Zed."
+                )
+                .foregroundStyle(.secondary)
             }
 
             Section {

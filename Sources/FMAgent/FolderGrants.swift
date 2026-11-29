@@ -90,7 +90,9 @@ public enum FolderGrants {
                 continue
             }
             var current = bookmark
-            if isStale, let refreshed = try? url.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess], includingResourceValuesForKeys: nil, relativeTo: nil) {
+            if isStale,
+                let refreshed = try? url.bookmarkData(options: [.withSecurityScope, .securityScopeAllowOnlyReadAccess], includingResourceValuesForKeys: nil, relativeTo: nil)
+            {
                 current = refreshed
                 changed = true
             }

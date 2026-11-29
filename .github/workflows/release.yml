@@ -1,0 +1,165 @@
+name: Release
+
+# release-please keeps a release PR open on main. Merging it tags vX.Y.Z and
+# creates the GitHub Release; the jobs below then publish that version. They live
+# in this workflow because a release made with GITHUB_TOKEN triggers no others.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  PROJECT: App/ACP for Foundation Models.xcodeproj
+  XCODE: /Applications/Xcode_27.2.app
+
+jobs:
+  release-please:
+    name: release-please
+    # Manual runs too: releases (and the signing secrets) only ever come from main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      release_created: ${{ steps.release.outputs.release_created }}
+      tag_name: ${{ steps.release.outputs.tag_name }}
+      version: ${{ steps.release.outputs.version }}
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+  launcher:
+    name: Launcher → GitHub Release
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: xcode-27
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.release-please.outputs.version }}
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the last step rebases onto main before pushing agent.json
+      - name: Select Xcode
+        run: sudo xcode-select -s "$XCODE"
+      - name: Import signing identities
+        env:
+          SIGNING_CERTIFICATES_P12_BASE64: ${{ secrets.SIGNING_CERTIFICATES_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          APP_STORE_CONNECT_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_BASE64 }}
+        run: scripts/import-signing.sh
+      - name: Build
+        run: >
+          xcodebuild build -project "$PROJECT" -scheme fm-acp-launcher
+          -configuration Release -destination generic/platform=macOS
+          -derivedDataPath .build/xcode ARCHS=arm64
+          MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d%H%M)"
+          CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Sign with Developer ID
+        run: |
+          launcher=.build/xcode/Build/Products/Release/fm-acp-launcher
+          codesign --force --options runtime --timestamp \
+            --identifier com.willswire.fm-acp-launcher \
+            --sign "Developer ID Application" "$launcher"
+          codesign --verify --strict --verbose=2 "$launcher"
+      - name: Zip and update agent.json
+        run: scripts/package-launcher.sh .build/xcode/Build/Products/Release/fm-acp-launcher
+      - name: Notarize
+        env:
+          APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
+        run: |
+          result=$(xcrun notarytool submit dist/fm-acp-launcher-darwin-aarch64.zip \
+            --key "$APP_STORE_CONNECT_KEY_PATH" --key-id "$APP_STORE_CONNECT_KEY_ID" \
+            --issuer "$APP_STORE_CONNECT_ISSUER" --wait --output-format json)
+          echo "$result"
+          status=$(plutil -extract status raw -o - - <<<"$result")
+          if [[ "$status" != "Accepted" ]]; then
+            id=$(plutil -extract id raw -o - - <<<"$result")
+            xcrun notarytool log "$id" --key "$APP_STORE_CONNECT_KEY_PATH" \
+              --key-id "$APP_STORE_CONNECT_KEY_ID" --issuer "$APP_STORE_CONNECT_ISSUER"
+            exit 1
+          fi
+      - name: Upload to the release
+        run: >
+          gh release upload "$TAG" --clobber
+          dist/fm-acp-launcher-darwin-aarch64.zip
+          dist/fm-acp-launcher-darwin-aarch64.zip.sha256
+          registry/fm-acp/agent.json
+      - name: Commit the registry entry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add registry/fm-acp/agent.json
+          git diff --cached --quiet && exit 0
+          git commit -m "chore(registry): point fm-acp at $TAG"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+  testflight:
+    name: App → TestFlight
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    runs-on: xcode-27
+    env:
+      VERSION: ${{ needs.release-please.outputs.version }}
+      APP_STORE_CONNECT_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+      APP_STORE_CONNECT_ISSUER: ${{ secrets.APP_STORE_CONNECT_ISSUER }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s "$XCODE"
+      - name: Import signing identities and profile
+        env:
+          SIGNING_CERTIFICATES_P12_BASE64: ${{ secrets.SIGNING_CERTIFICATES_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          APP_STORE_CONNECT_KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_BASE64 }}
+          MAC_APP_STORE_PROFILE_BASE64: ${{ secrets.MAC_APP_STORE_PROFILE_BASE64 }}
+        run: scripts/import-signing.sh
+      - name: Archive
+        run: >
+          xcodebuild archive -project "$PROJECT" -scheme "Foundation Models ACP"
+          -configuration Release -destination generic/platform=macOS
+          -archivePath "$RUNNER_TEMP/app.xcarchive" -derivedDataPath .build/xcode ARCHS=arm64
+          MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d%H%M)"
+          CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY="Apple Distribution"
+          PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME"
+          -quiet
+      - name: Export and upload to App Store Connect
+        run: |
+          team=$(xcodebuild -showBuildSettings -project "$PROJECT" -scheme "Foundation Models ACP" 2>/dev/null \
+            | awk '$1 == "DEVELOPMENT_TEAM" { print $3; exit }')
+          options="$RUNNER_TEMP/ExportOptions.plist"
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string upload "$options"
+          plutil -insert teamID -string "$team" "$options"
+          plutil -insert signingStyle -string manual "$options"
+          plutil -insert signingCertificate -string "Apple Distribution" "$options"
+          # Without this, Xcode checks the installer certificate against the app's profile.
+          plutil -insert installerSigningCertificate -string "3rd Party Mac Developer Installer" "$options"
+          plutil -insert provisioningProfiles -dictionary "$options"
+          plutil -insert provisioningProfiles.com\\.willswire\\.fm-acp -string "$PROFILE_NAME" "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool NO "$options"
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            -exportOptionsPlist "$options" -exportPath "$RUNNER_TEMP/export" \
+            -authenticationKeyPath "$APP_STORE_CONNECT_KEY_PATH" \
+            -authenticationKeyID "$APP_STORE_CONNECT_KEY_ID" \
+            -authenticationKeyIssuerID "$APP_STORE_CONNECT_ISSUER"

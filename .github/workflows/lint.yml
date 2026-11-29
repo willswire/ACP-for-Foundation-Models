@@ -1,0 +1,69 @@
+name: Lint
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lint-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  swift-format:
+    name: swift format
+    if: github.event.action != 'edited' # a title edit only needs the title check
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: Lint
+        run: xcrun swift format lint --strict --parallel --recursive Sources Tests App Launcher Package.swift
+
+  pr-title:
+    name: PR title
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      # Squash merges make the PR title the commit message release-please reads.
+      - name: Check for a Conventional Commits title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert)(\([a-z0-9._-]+\))?!?: .+'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error::PR title \"$TITLE\" isn't a Conventional Commit (e.g. \"feat: add X\", \"fix(launcher): Y\")."
+            exit 1
+          fi
+
+  registry:
+    name: ACP Registry entry
+    if: github.event.action != 'edited'
+    runs-on: ubuntu-latest
+    steps:
+      # The registry's script is third-party code: keep the job token out of reach.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: agentclientprotocol/registry
+          path: acp-registry
+          persist-credentials: false
+      - name: Validate with the registry's own build script
+        run: |
+          cp -R registry/fm-acp acp-registry/
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet jsonschema
+          cd acp-registry
+          # The archive URL only exists once a release is published.
+          SKIP_URL_VALIDATION=1 "$RUNNER_TEMP/venv/bin/python" .github/workflows/build_registry.py --agents fm-acp

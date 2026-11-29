@@ -1,13 +1,15 @@
-@testable import FMAgent
 import ACPWire
 import Foundation
 import FoundationModels
 import Testing
 
+@testable import FMAgent
+
 @Suite("Session store")
 struct SessionStoreTests {
-    let store = SessionStore(directory: FileManager.default.temporaryDirectory
-        .appending(path: "fmacp-sessions-\(UUID().uuidString)", directoryHint: .isDirectory))
+    let store = SessionStore(
+        directory: FileManager.default.temporaryDirectory
+            .appending(path: "fmacp-sessions-\(UUID().uuidString)", directoryHint: .isDirectory))
 
     static func session(saying text: String = "Rename the parser") -> SavedSession {
         SavedSession(
@@ -16,10 +18,10 @@ struct SessionStoreTests {
             instructions: "You are a coding agent.",
             tokenCount: 1234,
             transcript: Transcript(entries: [
-                .prompt(Transcript.Prompt(segments: [.text(Transcript.TextSegment(content: text))])),
+                .prompt(Transcript.Prompt(segments: [.text(Transcript.TextSegment(content: text))]))
             ]),
             history: [
-                ["sessionUpdate": "user_message_chunk", "content": ["type": "text", "text": .string(text)]],
+                ["sessionUpdate": "user_message_chunk", "content": ["type": "text", "text": .string(text)]]
             ]
         )
     }

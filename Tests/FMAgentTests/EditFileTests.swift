@@ -1,5 +1,6 @@
-@testable import FMAgent
 import Testing
+
+@testable import FMAgent
 
 @Suite("edit_file matching")
 struct EditFileTests {

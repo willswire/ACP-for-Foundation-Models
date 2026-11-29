@@ -49,11 +49,12 @@ struct ReadFileTool: Tool {
             locations: [ToolCallLocation(path: location.absolute, line: startLine)],
             rawInput: .object(rawInput)
         ) {
-            let content = try await context.client.readTextFile(ReadTextFileRequest(
-                sessionId: context.session,
-                path: location.absolute,
-                line: startLine > 1 ? startLine : nil
-            ))
+            let content = try await context.client.readTextFile(
+                ReadTextFileRequest(
+                    sessionId: context.session,
+                    path: location.absolute,
+                    line: startLine > 1 ? startLine : nil
+                ))
             return Self.format(content, path: location.relative, startLine: startLine, lineCount: lineCount, cap: cap)
         }
     }
@@ -71,7 +72,8 @@ struct ReadFileTool: Tool {
         if dropped > 0 {
             text += "\n[truncated: \(dropped) more lines. Call read_file with startLine: \(lastLine + 1) to continue.]"
         }
-        let summary = dropped > 0
+        let summary =
+            dropped > 0
             ? "Read lines \(startLine)–\(lastLine) of \(totalLines) (truncated)"
             : "Read lines \(startLine)–\(lastLine) of \(totalLines)"
         return ToolResult(text: text, display: [.content(.text(summary))])

@@ -214,10 +214,11 @@ private struct PeerClient: ACPClient {
     let state: ConnectionState
 
     func sessionUpdate(_ update: SessionUpdate, session: SessionID) async {
-        await state.write(OutgoingNotification(
-            method: "session/update",
-            params: SessionNotification(sessionId: session, update: update)
-        ))
+        await state.write(
+            OutgoingNotification(
+                method: "session/update",
+                params: SessionNotification(sessionId: session, update: update)
+            ))
     }
 
     func requestPermission(_ request: RequestPermissionRequest) async throws -> RequestPermissionOutcome {

@@ -33,13 +33,15 @@ enum Compactor {
         let rendered = render(transcript, characterBudget: characterBudget)
         guard !rendered.isEmpty else { return nil }
 
-        let summarizer = LanguageModelSession(model: model, instructions: """
-            You summarize a conversation between a user and a coding assistant so it can \
-            continue in a fresh context. Keep: the user's goals and preferences, decisions \
-            made, files read or changed (with paths), edits the user approved or rejected, \
-            and any open questions or unfinished work. Drop pleasantries and anything \
-            superseded. Write terse bullet points, at most 400 words.
-            """)
+        let summarizer = LanguageModelSession(
+            model: model,
+            instructions: """
+                You summarize a conversation between a user and a coding assistant so it can \
+                continue in a fresh context. Keep: the user's goals and preferences, decisions \
+                made, files read or changed (with paths), edits the user approved or rejected, \
+                and any open questions or unfinished work. Drop pleasantries and anything \
+                superseded. Write terse bullet points, at most 400 words.
+                """)
         do {
             let response = try await summarizer.respond(
                 to: "Conversation to summarize:\n\n\(rendered)\n\nWrite the summary now.",
@@ -63,7 +65,7 @@ enum Compactor {
         for entry in transcript {
             switch entry {
             case .instructions:
-                continue // The new session gets its own instructions.
+                continue  // The new session gets its own instructions.
             case .prompt(let prompt):
                 blocks.append("User: " + clip(text(of: prompt.segments), to: 4_000))
             case .response(let response):
@@ -75,7 +77,7 @@ enum Compactor {
             case .toolOutput(let output):
                 blocks.append("Result of \(output.toolName): " + clip(text(of: output.segments), to: 1_500))
             default:
-                continue // Reasoning and anything newer isn't worth carrying over.
+                continue  // Reasoning and anything newer isn't worth carrying over.
             }
         }
 

@@ -12,7 +12,8 @@ enum SessionInstructions {
     static func make(cwd: String, toolNames: Set<String>) -> String {
         var sections = [base(cwd: cwd, toolNames: toolNames)]
         if let agents = agentsFile(in: cwd) {
-            sections.append("""
+            sections.append(
+                """
                 The project's AGENTS.md follows. Follow it unless the user says otherwise.
 
                 \(agents)
@@ -23,7 +24,7 @@ enum SessionInstructions {
 
     private static func base(cwd: String, toolNames: Set<String>) -> String {
         var lines = [
-            "You are a coding assistant working inside the user's project in the Zed editor. The project root is \(cwd).",
+            "You are a coding assistant working inside the user's project in the Zed editor. The project root is \(cwd)."
         ]
         // Only describe tools the session actually has, so the model never reaches for a missing one.
         if toolNames.contains("read_file") || toolNames.contains("search") {

@@ -31,8 +31,9 @@ struct SessionStore: Sendable {
     /// How long a session is kept after its last save.
     static let retention: TimeInterval = 30 * 24 * 60 * 60
 
-    static let `default` = SessionStore(directory: URL.applicationSupportDirectory
-        .appending(path: "com.willswire.fm-acp/Sessions", directoryHint: .isDirectory))
+    static let `default` = SessionStore(
+        directory: URL.applicationSupportDirectory
+            .appending(path: "com.willswire.fm-acp/Sessions", directoryHint: .isDirectory))
 
     func save(_ session: SavedSession, id: SessionID) {
         guard let file = file(for: id) else { return }
@@ -62,10 +63,11 @@ struct SessionStore: Sendable {
 
     /// Deletes sessions last saved before `date`.
     func prune(before date: Date) {
-        let files = (try? FileManager.default.contentsOfDirectory(
-            at: directory,
-            includingPropertiesForKeys: [.contentModificationDateKey]
-        )) ?? []
+        let files =
+            (try? FileManager.default.contentsOfDirectory(
+                at: directory,
+                includingPropertiesForKeys: [.contentModificationDateKey]
+            )) ?? []
         var pruned = 0
         for file in files where file.pathExtension == "json" {
             let modified = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate

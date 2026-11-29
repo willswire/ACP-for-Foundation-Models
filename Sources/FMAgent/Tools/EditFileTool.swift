@@ -24,7 +24,8 @@ struct EditFileTool: Tool {
         var newString: String
     }
 
-    static let rejectionMessage = "The user rejected this edit. The file is unchanged. Do not retry this edit or try another version of it; tell the user and ask what they would like instead."
+    static let rejectionMessage =
+        "The user rejected this edit. The file is unchanged. Do not retry this edit or try another version of it; tell the user and ask what they would like instead."
 
     func call(arguments: Arguments) async throws -> String {
         let rawInput: JSONValue = [
@@ -83,7 +84,9 @@ struct EditFileTool: Tool {
         }
         let matches = text.ranges(of: oldString)
         guard let match = matches.first else {
-            throw ToolFailure("oldString was not found in \(path). It must match the file exactly, including whitespace and indentation. Read the file again and copy the text you want to replace.")
+            throw ToolFailure(
+                "oldString was not found in \(path). It must match the file exactly, including whitespace and indentation. Read the file again and copy the text you want to replace."
+            )
         }
         guard matches.count == 1 else {
             throw ToolFailure("oldString appears \(matches.count) times in \(path). Include more surrounding lines so it matches exactly once.")
