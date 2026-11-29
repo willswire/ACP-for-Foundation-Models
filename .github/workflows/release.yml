@@ -169,6 +169,8 @@ jobs:
           plutil -insert signingStyle -string manual "$options"
           plutil -insert signingCertificate -string "Apple Distribution" "$options"
           # Without this, Xcode checks the installer certificate against the app's profile.
+          # The portal's "Mac Installer Distribution" certificate is named "3rd Party Mac
+          # Developer Installer: <team>", so this name matches INSTALLER_P12_BASE64's identity.
           plutil -insert installerSigningCertificate -string "3rd Party Mac Developer Installer" "$options"
           plutil -insert provisioningProfiles -dictionary "$options"
           plutil -insert provisioningProfiles.com\\.willswire\\.fm-acp -string "$PROFILE_NAME" "$options"

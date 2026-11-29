@@ -70,7 +70,7 @@ The release workflow needs these repository secrets:
 |---|---|
 | `DEVELOPER_ID_P12_BASE64` | The Developer ID Application identity (launcher), as a base64 `.p12` |
 | `DISTRIBUTION_P12_BASE64` | The Apple Distribution identity (app), as a base64 `.p12` |
-| `INSTALLER_P12_BASE64` | The Mac Installer Distribution identity (app upload), as a base64 `.p12` |
+| `INSTALLER_P12_BASE64` | The Mac Installer Distribution identity (app upload; Keychain Access names it "3rd Party Mac Developer Installer"), as a base64 `.p12` |
 | `P12_PASSWORD` | The password of all three `.p12` files |
 | `MAC_APP_STORE_PROFILE_BASE64` | The Mac App Store provisioning profile for `com.willswire.fm-acp` (with the Private Cloud Compute entitlement), base64-encoded |
 | `APP_STORE_CONNECT_KEY_BASE64` | An App Store Connect API key (`.p8`, App Manager or Admin role), used to notarize the launcher and upload the app, base64-encoded |
