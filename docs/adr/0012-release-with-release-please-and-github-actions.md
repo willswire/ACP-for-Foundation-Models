@@ -23,5 +23,5 @@ A release has several steps: sign and notarize the launcher, attach it to a GitH
 ## Consequences
 
 - Signing identities, the Mac App Store profile, and an App Store Connect API key live in repository secrets.
-- `release-as` in `release-please-config.json` forces the first release to be 0.1.0. Remove it after that release, or release-please will keep proposing 0.1.0.
+- `release-as` in `release-please-config.json` makes the first release 0.1.0. It sets the version only: release-please still waits for a user-facing commit (`feat:` or `fix:`) before it opens a release PR. Remove it after that release, or release-please will keep proposing 0.1.0.
 - After the first registry PR, the registry updates itself from GitHub Releases.
