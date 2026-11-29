@@ -6,7 +6,7 @@ import os
 ///
 /// Wraps the real client: every `sessionUpdate` is recorded and then sent. Streamed
 /// text is joined into one chunk per message, and live-only updates (compaction
-/// progress, mode changes) are left out, since replaying them would be noise.
+/// progress, mode changes, context usage) are left out, since replaying them would be noise.
 final class SessionHistory: ACPClient, Sendable {
     private let client: any ACPClient
     private let histories = OSAllocatedUnfairLock(initialState: [SessionID: [SessionUpdate]]())
@@ -54,7 +54,7 @@ final class SessionHistory: ACPClient, Sendable {
     /// the same kind, and dropping updates that only matter live.
     static func append(_ update: SessionUpdate, to history: inout [SessionUpdate]) {
         switch (history.last, update) {
-        case (_, .compactionUpdate), (_, .currentModeUpdate), (_, .configOptionUpdate):
+        case (_, .compactionUpdate), (_, .currentModeUpdate), (_, .configOptionUpdate), (_, .usageUpdate):
             return
         case (.userMessageChunk(.text(let earlier))?, .userMessageChunk(.text(let more))):
             history[history.count - 1] = .userMessageChunk(.text(earlier + more))

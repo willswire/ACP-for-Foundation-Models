@@ -547,6 +547,8 @@ public enum SessionUpdate: Sendable, Hashable, Encodable {
     /// Only valid when the client advertised `session.compaction`. Later updates with the
     /// same ID patch the first; `summary` and `error` are omitted when `nil`.
     case compactionUpdate(compactionId: String, status: CompactionStatus, summary: [ContentBlock]? = nil, error: String? = nil)
+    /// Tokens in the context now (`used`) out of the context window (`size`).
+    case usageUpdate(used: Int, size: Int)
     /// An update encoded earlier (e.g. saved for `session/load`), sent exactly as it was.
     case recorded(JSONValue)
 
@@ -586,11 +588,15 @@ public enum SessionUpdate: Sendable, Hashable, Encodable {
             try container.encode(status, forKey: .status)
             try container.encodeIfPresent(summary, forKey: .summary)
             try container.encodeIfPresent(error, forKey: .error)
+        case .usageUpdate(let used, let size):
+            try container.encode("usage_update", forKey: .sessionUpdate)
+            try container.encode(used, forKey: .used)
+            try container.encode(size, forKey: .size)
         }
     }
 
     enum CodingKeys: String, CodingKey {
-        case sessionUpdate, content, currentModeId, configOptions, compactionId, status, summary, error
+        case sessionUpdate, content, currentModeId, configOptions, compactionId, status, summary, error, used, size
     }
 }
 

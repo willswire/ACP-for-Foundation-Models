@@ -75,6 +75,7 @@ public actor FMAgent: ACPAgent {
         try requireAvailability("session/load")
         let session = restore(request.sessionId, cwd: request.cwd, method: "loaded")
         await client.replay(request.sessionId)
+        await reportUsage(session, id: request.sessionId)
         return LoadSessionResponse(modes: ReasoningMode.modeState(current: session.mode), configOptions: configOptions(session))
     }
 
@@ -186,13 +187,13 @@ public actor FMAgent: ACPAgent {
         try setMode(request.modeId, in: request.sessionId)
     }
 
-    public func setConfigOption(_ request: SetSessionConfigOptionRequest) throws -> SetSessionConfigOptionResponse {
+    public func setConfigOption(_ request: SetSessionConfigOptionRequest) async throws -> SetSessionConfigOptionResponse {
         let id = request.sessionId
         switch request.configId {
         case SessionConfig.modeID:
             try setMode(request.value, in: id)
         case SessionConfig.modelID:
-            try setModel(request.value, in: id)
+            try await setModel(request.value, in: id)
         default:
             throw ACPError.invalidParams("unknown config option \"\(request.configId)\"")
         }
@@ -220,7 +221,7 @@ public actor FMAgent: ACPAgent {
 
     /// Moves the conversation to another model. The transcript carries over; if it's
     /// too long for the new model's context, the next turn compacts it first.
-    private func setModel(_ value: String, in id: SessionID) throws {
+    private func setModel(_ value: String, in id: SessionID) async throws {
         let session = try session(id)
         guard let model = AgentModel(rawValue: value) else {
             throw ACPError.invalidParams("unknown model \"\(value)\"")
@@ -238,6 +239,7 @@ public actor FMAgent: ACPAgent {
             save(session, id: id)
         }
         log.notice("session \(id) model \(previous.rawValue) → \(model.rawValue) at \(session.tokenCount) tokens")
+        await reportUsage(session, id: id)
     }
 
     // MARK: - Turns
@@ -270,12 +272,18 @@ public actor FMAgent: ACPAgent {
         } catch  where session.cancelRequested || error is CancellationError {
             // Per ACP, aborts surface as the `cancelled` stop reason, never as an error.
             stopReason = .cancelled
+        } catch {
+            // The turn may have streamed before failing (e.g. a network error), so the
+            // meter would otherwise keep the previous turn's usage.
+            await reportUsage(session, id: request.sessionId)
+            throw error
         }
         let contextSize = await contextSize(session.model)
         let toolCalls = await session.budget.used
         if sessions[request.sessionId] === session {
             save(session, id: request.sessionId)
         }
+        await reportUsage(session, id: request.sessionId)
         log.notice(
             "turn in \(request.sessionId) ended: \(stopReason.rawValue) (\(session.model.rawValue), mode \(session.mode.rawValue), \(session.tokenCount)/\(contextSize) tokens, \(session.lastReasoningTokens) reasoning, \(toolCalls) tool calls)"
         )
@@ -420,6 +428,16 @@ public actor FMAgent: ACPAgent {
         } else {
             await say("_Compacted conversation._\n\n", in: id)
         }
+    }
+
+    /// Tells the client how full the session's context is, for its context meter.
+    /// Skipped if, while the context size was looked up, the session was closed or
+    /// moved to another model (whose own report is then the current one).
+    private func reportUsage(_ session: ChatSession, id: SessionID) async {
+        let model = session.model
+        let size = await contextSize(model)
+        guard sessions[id] === session, session.model == model else { return }
+        await client.sessionUpdate(.usageUpdate(used: session.tokenCount, size: size), session: id)
     }
 
     /// The model's context size, cached; `FM_ACP_CONTEXT_SIZE` overrides it for testing.

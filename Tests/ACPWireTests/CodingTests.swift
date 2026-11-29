@@ -91,4 +91,10 @@ struct CompactionCodingTests {
                 "summary": [["type": "text", "text": "- read big.txt"]],
             ])
     }
+
+    @Test("usage_update encodes per the v1 schema")
+    func usage() throws {
+        let update = try JSONValue(encoding: SessionUpdate.usageUpdate(used: 1200, size: 4096))
+        #expect(update == ["sessionUpdate": "usage_update", "used": 1200, "size": 4096])
+    }
 }

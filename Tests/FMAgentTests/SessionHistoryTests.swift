@@ -56,6 +56,7 @@ struct SessionHistoryTests {
             .compactionUpdate(compactionId: "compaction-1", status: .inProgress),
             .currentModeUpdate(currentModeId: "deep"),
             .configOptionUpdate([]),
+            .usageUpdate(used: 1200, size: 4096),
             .agentMessageChunk(.text("B")),
         ])
         #expect(history == [.agentMessageChunk(.text("AB"))])
