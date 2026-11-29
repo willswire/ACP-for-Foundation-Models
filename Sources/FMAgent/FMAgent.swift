@@ -30,7 +30,9 @@ public actor FMAgent: ACPAgent {
 
     public func initialize(_ request: InitializeRequest) -> InitializeResponse {
         clientCapabilities = request.clientCapabilities
-        log.notice("fm-acp \(Self.version) initialized by \(request.clientInfo?.name ?? "unknown client") (protocol \(request.protocolVersion), fs read \(request.clientCapabilities.fs.readTextFile), write \(request.clientCapabilities.fs.writeTextFile), terminal \(request.clientCapabilities.terminal), compaction \(request.clientCapabilities.compaction))")
+        log.notice(
+            "fm-acp \(Self.version) initialized by \(request.clientInfo?.name ?? "unknown client") (protocol \(request.protocolVersion), fs read \(request.clientCapabilities.fs.readTextFile), write \(request.clientCapabilities.fs.writeTextFile), terminal \(request.clientCapabilities.terminal), compaction \(request.clientCapabilities.compaction))"
+        )
         return InitializeResponse(
             protocolVersion: 1,
             agentCapabilities: AgentCapabilities(
@@ -97,7 +99,9 @@ public actor FMAgent: ACPAgent {
         } else {
             session.notice = "_Earlier messages in this thread aren't available to the model, so it's starting fresh._\n\n"
         }
-        log.notice("session \(id) \(method) in \(cwd) on \(session.model.rawValue) (\(saved == nil ? "nothing saved; starting fresh" : "\(session.tokenCount) tokens, \(saved?.history.count ?? 0) history entries restored"))")
+        log.notice(
+            "session \(id) \(method) in \(cwd) on \(session.model.rawValue) (\(saved == nil ? "nothing saved; starting fresh" : "\(session.tokenCount) tokens, \(saved?.history.count ?? 0) history entries restored"))"
+        )
         return session
     }
 
@@ -133,20 +137,22 @@ public actor FMAgent: ACPAgent {
             model = preferred
         }
         let outputCap = OutputCapSetting(model.outputCap)
-        let tools = makeTools(ToolContext(
-            client: client,
-            session: id,
-            root: ProjectRoot(cwd: cwd),
-            permissions: PermissionGate(),
-            budget: budget,
-            outputCap: outputCap
-        ))
+        let tools = makeTools(
+            ToolContext(
+                client: client,
+                session: id,
+                root: ProjectRoot(cwd: cwd),
+                permissions: PermissionGate(),
+                budget: budget,
+                outputCap: outputCap
+            ))
         let session: ChatSession
         if let saved {
             session = ChatSession(model: model, languageModel: models.languageModel(model), tools: tools, saved: saved, cwd: cwd, budget: budget, outputCap: outputCap)
         } else {
             let instructions = SessionInstructions.make(cwd: cwd, toolNames: Set(tools.map(\.name)))
-            session = ChatSession(model: model, languageModel: models.languageModel(model), tools: tools, instructions: instructions, cwd: cwd, budget: budget, outputCap: outputCap)
+            session = ChatSession(
+                model: model, languageModel: models.languageModel(model), tools: tools, instructions: instructions, cwd: cwd, budget: budget, outputCap: outputCap)
         }
         sessions[id] = session
         return session
@@ -261,7 +267,7 @@ public actor FMAgent: ACPAgent {
             } onCancel: {
                 turn.cancel()
             }
-        } catch where session.cancelRequested || error is CancellationError {
+        } catch  where session.cancelRequested || error is CancellationError {
             // Per ACP, aborts surface as the `cancelled` stop reason, never as an error.
             stopReason = .cancelled
         }
@@ -270,7 +276,9 @@ public actor FMAgent: ACPAgent {
         if sessions[request.sessionId] === session {
             save(session, id: request.sessionId)
         }
-        log.notice("turn in \(request.sessionId) ended: \(stopReason.rawValue) (\(session.model.rawValue), mode \(session.mode.rawValue), \(session.tokenCount)/\(contextSize) tokens, \(session.lastReasoningTokens) reasoning, \(toolCalls) tool calls)")
+        log.notice(
+            "turn in \(request.sessionId) ended: \(stopReason.rawValue) (\(session.model.rawValue), mode \(session.mode.rawValue), \(session.tokenCount)/\(contextSize) tokens, \(session.lastReasoningTokens) reasoning, \(toolCalls) tool calls)"
+        )
         return PromptResponse(stopReason: stopReason)
     }
 
@@ -403,11 +411,12 @@ public actor FMAgent: ACPAgent {
         log.notice("compacted \(id) at \(before)/\(contextSize) tokens (\(summary == nil ? "no summary" : "summary kept"), \(native ? "compaction_update" : "message notice"))")
 
         if native {
-            await client.sessionUpdate(.compactionUpdate(
-                compactionId: compactionID,
-                status: .completed,
-                summary: summary.map { [.text($0)] }
-            ), session: id)
+            await client.sessionUpdate(
+                .compactionUpdate(
+                    compactionId: compactionID,
+                    status: .completed,
+                    summary: summary.map { [.text($0)] }
+                ), session: id)
         } else {
             await say("_Compacted conversation._\n\n", in: id)
         }
@@ -584,9 +593,10 @@ final class ChatSession {
     /// A model that can't reason rejects a transcript holding another model's reasoning.
     static func transcript(_ transcript: Transcript, keepingReasoning: Bool) -> Transcript {
         guard !keepingReasoning else { return transcript }
-        return Transcript(entries: transcript.filter { entry in
-            if case .reasoning = entry { false } else { true }
-        })
+        return Transcript(
+            entries: transcript.filter { entry in
+                if case .reasoning = entry { false } else { true }
+            })
     }
 
     func saved(history: [JSONValue]) -> SavedSession {

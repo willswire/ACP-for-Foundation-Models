@@ -143,11 +143,13 @@ struct SearchTool: Tool {
     /// Regular files under `url`, skipping hidden and build directories.
     private static func files(under url: URL, isDirectory: Bool) -> [URL] {
         guard isDirectory else { return [url] }
-        guard let enumerator = FileManager.default.enumerator(
-            at: url,
-            includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey, .fileSizeKey],
-            options: [.skipsHiddenFiles, .skipsPackageDescendants]
-        ) else { return [] }
+        guard
+            let enumerator = FileManager.default.enumerator(
+                at: url,
+                includingPropertiesForKeys: [.isDirectoryKey, .isRegularFileKey, .fileSizeKey],
+                options: [.skipsHiddenFiles, .skipsPackageDescendants]
+            )
+        else { return [] }
         var files: [URL] = []
         for case let file as URL in enumerator {
             let values = try? file.resourceValues(forKeys: [.isDirectoryKey, .isRegularFileKey, .fileSizeKey])

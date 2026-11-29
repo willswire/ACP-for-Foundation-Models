@@ -1,6 +1,7 @@
-@testable import FMAgent
 import ACPWire
 import Testing
+
+@testable import FMAgent
 
 @Suite("run_command output")
 struct RunCommandTests {

@@ -26,8 +26,8 @@ func installedAgent() -> String? {
         applicationsFolders.contains { copy.deletingLastPathComponent().standardizedFileURL == $0.standardizedFileURL }
     }
     guard let app = installed ?? copies.first,
-          let executable = Bundle(url: app)?.executablePath,
-          FileManager.default.isExecutableFile(atPath: executable)
+        let executable = Bundle(url: app)?.executablePath,
+        FileManager.default.isExecutableFile(atPath: executable)
     else { return nil }
     return executable
 }

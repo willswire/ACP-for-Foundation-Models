@@ -45,13 +45,14 @@ struct RunCommandTool: Tool {
             await call.start()
             try Task.checkCancellation()
 
-            let terminal = try await context.client.createTerminal(CreateTerminalRequest(
-                sessionId: context.session,
-                command: "/bin/sh",
-                args: ["-c", command],
-                cwd: context.root.path,
-                outputByteLimit: context.outputCap.current.maxCharacters
-            ))
+            let terminal = try await context.client.createTerminal(
+                CreateTerminalRequest(
+                    sessionId: context.session,
+                    command: "/bin/sh",
+                    args: ["-c", command],
+                    cwd: context.root.path,
+                    outputByteLimit: context.outputCap.current.maxCharacters
+                ))
             let request = TerminalRequest(sessionId: context.session, terminalId: terminal)
             await call.show([.terminal(terminal)])
             do {

@@ -51,16 +51,28 @@ Images in prompts, `session/list`, `.gitignore`-aware search, and ACP v2.
 
 ## Develop
 
-- `swift test` runs the protocol and tool tests.
+- `swift test` runs the protocol and tool tests; `xcrun swift format lint --strict --recursive Sources Tests App Launcher Package.swift` checks formatting (`xcrun swift format format -i -r …` fixes it). CI runs both on every pull request.
 - `App/ACP for Foundation Models.xcodeproj` builds and signs the app (scheme "Foundation Models ACP") and the launcher (scheme "fm-acp-launcher"). To build it yourself, set your own development team and bundle IDs; the PCC entitlement is managed by Apple and has to be granted to your team.
 - [AGENTS.md](AGENTS.md) covers the layout, the rules, and diagnostics. [docs/adr](docs/adr) records the design decisions.
 
 ## Release
 
-1. Set `MARKETING_VERSION` (and raise `CURRENT_PROJECT_VERSION`) for both targets.
-2. App: archive the "Foundation Models ACP" scheme, upload it to App Store Connect, and release it to TestFlight testers. Keep the notes in [docs/app-store.md](docs/app-store.md) current.
-3. Launcher: archive the "fm-acp-launcher" scheme and distribute it with Developer ID (notarized). Run `scripts/package-launcher.sh <exported binary>` to zip it and update `registry/fm-acp/agent.json`.
-4. Create GitHub Release `v<version>` with `dist/fm-acp-launcher-darwin-aarch64.zip` attached, then open a PR to the [ACP Registry](https://github.com/agentclientprotocol/registry) with `registry/fm-acp/`.
+Releases are automated with [release-please](https://github.com/googleapis/release-please) and GitHub Actions:
+
+1. Merge pull requests into `main` with [Conventional Commits](https://www.conventionalcommits.org) titles (`feat: …`, `fix: …`); squash merging makes the title the commit message.
+2. release-please keeps a release PR open with the next version and changelog. Merging it tags `vX.Y.Z` and creates the GitHub Release.
+3. The same workflow then signs the launcher with Developer ID, notarizes it, attaches the zip and the filled-in `agent.json` to the release, and commits `agent.json` back to `main`. It also archives the app at that version and uploads it to TestFlight.
+4. The first time only, open a PR to the [ACP Registry](https://github.com/agentclientprotocol/registry) with `registry/fm-acp/`. After that, the registry picks up new GitHub Releases on its own.
+
+The release workflow needs these repository secrets:
+
+| Secret | What it holds |
+|---|---|
+| `SIGNING_CERTIFICATES_P12_BASE64` | One `.p12` with exactly three identities, Apple Distribution, Mac Installer Distribution, and Developer ID Application, base64-encoded |
+| `P12_PASSWORD` | Its password |
+| `MAC_APP_STORE_PROFILE_BASE64` | The Mac App Store provisioning profile for `com.willswire.fm-acp` (with the Private Cloud Compute entitlement), base64-encoded |
+| `APP_STORE_CONNECT_KEY_BASE64` | An App Store Connect API key (`.p8`, App Manager or Admin role), used to notarize the launcher and upload the app, base64-encoded |
+| `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER` | That key's ID and issuer ID |
 
 ## License
 

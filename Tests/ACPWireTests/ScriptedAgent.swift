@@ -30,7 +30,7 @@ actor ScriptedAgent: ACPAgent {
                     id: "apple-account",
                     name: "Apple Account (Private Cloud Compute)",
                     description: "Requires Apple Intelligence and an iCloud sign-in on this Mac."
-                ),
+                )
             ],
             agentInfo: Implementation(name: "fm-acp", title: "Foundation Models", version: "0.1.0")
         )
@@ -65,13 +65,14 @@ actor ScriptedAgent: ACPAgent {
         }
         await client.sessionUpdate(.userMessageChunk(.text("hello")), session: "sess-1")
         await client.sessionUpdate(.recorded(["sessionUpdate": "agent_message_chunk", "content": ["type": "text", "text": "Hello there."]]), session: "sess-1")
-        return LoadSessionResponse(modes: SessionModeState(
-            currentModeId: "light",
-            availableModes: [
-                SessionMode(id: "light", name: "Light", description: "Faster answers"),
-                SessionMode(id: "deep", name: "Deep", description: "More reasoning"),
-            ]
-        ))
+        return LoadSessionResponse(
+            modes: SessionModeState(
+                currentModeId: "light",
+                availableModes: [
+                    SessionMode(id: "light", name: "Light", description: "Faster answers"),
+                    SessionMode(id: "deep", name: "Deep", description: "More reasoning"),
+                ]
+            ))
     }
 
     /// Resumes `sess-1` only; anything else is unknown.
@@ -79,13 +80,14 @@ actor ScriptedAgent: ACPAgent {
         guard request.sessionId == "sess-1" else {
             throw ACPError(code: -32002, message: "Unknown session \(request.sessionId)")
         }
-        return ResumeSessionResponse(modes: SessionModeState(
-            currentModeId: "deep",
-            availableModes: [
-                SessionMode(id: "light", name: "Light", description: "Faster answers"),
-                SessionMode(id: "deep", name: "Deep", description: "More reasoning"),
-            ]
-        ))
+        return ResumeSessionResponse(
+            modes: SessionModeState(
+                currentModeId: "deep",
+                availableModes: [
+                    SessionMode(id: "light", name: "Light", description: "Faster answers"),
+                    SessionMode(id: "deep", name: "Deep", description: "More reasoning"),
+                ]
+            ))
     }
 
     func closeSession(_ request: CloseSessionRequest) {}
@@ -101,24 +103,27 @@ actor ScriptedAgent: ACPAgent {
         guard request.configId == "model", ["pcc", "system"].contains(request.value) else {
             throw ACPError.invalidParams("unknown value \"\(request.value)\" for \"\(request.configId)\"")
         }
-        var options = [SessionConfigOption(
-            id: "model",
-            name: "Model",
-            category: "model",
-            currentValue: request.value,
-            options: [
-                SessionConfigSelectOption(value: "pcc", name: "PCC"),
-                SessionConfigSelectOption(value: "system", name: "System"),
-            ]
-        )]
+        var options = [
+            SessionConfigOption(
+                id: "model",
+                name: "Model",
+                category: "model",
+                currentValue: request.value,
+                options: [
+                    SessionConfigSelectOption(value: "pcc", name: "PCC"),
+                    SessionConfigSelectOption(value: "system", name: "System"),
+                ]
+            )
+        ]
         if request.value == "pcc" {
-            options.append(SessionConfigOption(
-                id: "mode",
-                name: "Reasoning",
-                category: "mode",
-                currentValue: "light",
-                options: [SessionConfigSelectOption(value: "light", name: "Light"), SessionConfigSelectOption(value: "deep", name: "Deep")]
-            ))
+            options.append(
+                SessionConfigOption(
+                    id: "mode",
+                    name: "Reasoning",
+                    category: "mode",
+                    currentValue: "light",
+                    options: [SessionConfigSelectOption(value: "light", name: "Light"), SessionConfigSelectOption(value: "deep", name: "Deep")]
+                ))
         }
         return SetSessionConfigOptionResponse(configOptions: options)
     }
@@ -160,28 +165,31 @@ actor ScriptedAgent: ACPAgent {
         nextToolCall += 1
         let path = "/p/main.swift"
 
-        await client.sessionUpdate(.toolCall(ToolCall(
-            toolCallId: id,
-            title: "Edit main.swift",
-            kind: .edit,
-            status: .pending,
-            locations: [ToolCallLocation(path: path, line: 1)],
-            rawInput: .object(["path": "main.swift", "old_string": "a", "new_string": "b"])
-        )), session: session)
+        await client.sessionUpdate(
+            .toolCall(
+                ToolCall(
+                    toolCallId: id,
+                    title: "Edit main.swift",
+                    kind: .edit,
+                    status: .pending,
+                    locations: [ToolCallLocation(path: path, line: 1)],
+                    rawInput: .object(["path": "main.swift", "old_string": "a", "new_string": "b"])
+                )), session: session)
 
         let oldText = try await client.readTextFile(ReadTextFileRequest(sessionId: session, path: path))
         let newText = oldText.replacingOccurrences(of: "a", with: "b")
         let diff = ToolCallContent.diff(Diff(path: path, oldText: oldText, newText: newText))
 
-        let outcome = try await client.requestPermission(RequestPermissionRequest(
-            sessionId: session,
-            toolCall: ToolCallUpdate(toolCallId: id, content: [diff]),
-            options: [
-                PermissionOption(optionId: "allow_once", name: "Allow", kind: .allowOnce),
-                PermissionOption(optionId: "allow_always", name: "Always Allow", kind: .allowAlways),
-                PermissionOption(optionId: "reject_once", name: "Reject", kind: .rejectOnce),
-            ]
-        ))
+        let outcome = try await client.requestPermission(
+            RequestPermissionRequest(
+                sessionId: session,
+                toolCall: ToolCallUpdate(toolCallId: id, content: [diff]),
+                options: [
+                    PermissionOption(optionId: "allow_once", name: "Allow", kind: .allowOnce),
+                    PermissionOption(optionId: "allow_always", name: "Always Allow", kind: .allowAlways),
+                    PermissionOption(optionId: "reject_once", name: "Reject", kind: .rejectOnce),
+                ]
+            ))
 
         switch outcome {
         case .cancelled:

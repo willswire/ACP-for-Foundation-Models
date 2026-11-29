@@ -42,9 +42,11 @@ struct WriteFileTool: Tool {
             let path = location.url.path(percentEncoded: false)
             var isDirectory: ObjCBool = false
             if FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) {
-                throw ToolFailure(isDirectory.boolValue
-                    ? "\(location.relative) is a directory."
-                    : "\(location.relative) already exists, and write_file never overwrites files. Tell the user it exists and ask how they want to proceed; don't replace its contents some other way.")
+                throw ToolFailure(
+                    isDirectory.boolValue
+                        ? "\(location.relative) is a directory."
+                        : "\(location.relative) already exists, and write_file never overwrites files. Tell the user it exists and ask how they want to proceed; don't replace its contents some other way."
+                )
             }
             let diff = [ToolCallContent.diff(Diff(path: location.absolute, oldText: nil, newText: arguments.content))]
             await call.show(diff)

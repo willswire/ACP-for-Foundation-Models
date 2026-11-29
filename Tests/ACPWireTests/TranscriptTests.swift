@@ -1,6 +1,7 @@
-@testable import ACPWire
 import Foundation
 import Testing
+
+@testable import ACPWire
 
 /// Replays each `Fixtures/*.jsonl` transcript against an `ACPConnection` driving
 /// a `ScriptedAgent`, over real pipes.

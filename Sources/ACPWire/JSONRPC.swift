@@ -80,11 +80,12 @@ enum IncomingMessage: Sendable {
         guard case .object(let object) = json else {
             throw InvalidMessage(id: nil, error: .invalidRequest("Message is not a JSON object"))
         }
-        let id: RequestID? = switch object["id"] {
-        case .int(let value): .int(value)
-        case .string(let value): .string(value)
-        default: nil
-        }
+        let id: RequestID? =
+            switch object["id"] {
+            case .int(let value): .int(value)
+            case .string(let value): .string(value)
+            default: nil
+            }
         guard object["jsonrpc"] == .string("2.0") else {
             throw InvalidMessage(id: id, error: .invalidRequest("Missing or unsupported \"jsonrpc\" version"))
         }

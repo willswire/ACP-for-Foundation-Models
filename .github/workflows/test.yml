@@ -1,0 +1,41 @@
+name: Test
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: App/ACP for Foundation Models.xcodeproj
+
+jobs:
+  test:
+    name: swift test and Xcode builds
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_27.2.app
+      - name: swift test
+        run: swift test --parallel
+      - name: Build the app
+        run: >
+          xcodebuild build -project "$PROJECT" -scheme "Foundation Models ACP"
+          -configuration Release -destination generic/platform=macOS
+          -derivedDataPath .build/xcode CODE_SIGNING_ALLOWED=NO -quiet
+      - name: Build the launcher
+        run: >
+          xcodebuild build -project "$PROJECT" -scheme fm-acp-launcher
+          -configuration Release -destination generic/platform=macOS
+          -derivedDataPath .build/xcode CODE_SIGNING_ALLOWED=NO -quiet

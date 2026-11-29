@@ -56,7 +56,8 @@ struct ListDirectoryTool: Tool {
             includingPropertiesForKeys: [.isDirectoryKey],
             options: []
         )
-        let entries = urls
+        let entries =
+            urls
             .filter { !ignoredNames.contains($0.lastPathComponent) }
             .map { url -> String in
                 let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false

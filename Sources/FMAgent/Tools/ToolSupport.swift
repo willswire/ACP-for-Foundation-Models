@@ -72,14 +72,16 @@ struct ToolContext: Sendable {
             context: self
         )
         let id = handle.id
-        await client.sessionUpdate(.toolCall(ToolCall(
-            toolCallId: id,
-            title: title,
-            kind: kind,
-            status: .pending,
-            locations: locations.isEmpty ? nil : locations,
-            rawInput: rawInput
-        )), session: session)
+        await client.sessionUpdate(
+            .toolCall(
+                ToolCall(
+                    toolCallId: id,
+                    title: title,
+                    kind: kind,
+                    status: .pending,
+                    locations: locations.isEmpty ? nil : locations,
+                    rawInput: rawInput
+                )), session: session)
         if startsImmediately {
             await handle.start()
         }
@@ -88,12 +90,14 @@ struct ToolContext: Sendable {
         do {
             let result = try await body(handle)
             try Task.checkCancellation()
-            await client.sessionUpdate(.toolCallUpdate(ToolCallUpdate(
-                toolCallId: id,
-                status: result.status,
-                content: result.display,
-                locations: result.locations
-            )), session: session)
+            await client.sessionUpdate(
+                .toolCallUpdate(
+                    ToolCallUpdate(
+                        toolCallId: id,
+                        status: result.status,
+                        content: result.display,
+                        locations: result.locations
+                    )), session: session)
             Self.log.debug("\(id) completed (\(result.text.count) characters to model)")
             return result.text
         } catch is CancellationError {
@@ -106,11 +110,13 @@ struct ToolContext: Sendable {
             failureMessage = error.localizedDescription
         }
         Self.log.info("\(id) failed: \(failureMessage)")
-        await client.sessionUpdate(.toolCallUpdate(ToolCallUpdate(
-            toolCallId: id,
-            status: .failed,
-            content: [.content(.text(failureMessage))]
-        )), session: session)
+        await client.sessionUpdate(
+            .toolCallUpdate(
+                ToolCallUpdate(
+                    toolCallId: id,
+                    status: .failed,
+                    content: [.content(.text(failureMessage))]
+                )), session: session)
         return "Error: \(failureMessage)"
     }
 }
@@ -184,11 +190,12 @@ actor PermissionGate {
             return .allowed
         }
         try Task.checkCancellation()
-        let outcome = try await client.requestPermission(RequestPermissionRequest(
-            sessionId: session,
-            toolCall: toolCall,
-            options: Self.options
-        ))
+        let outcome = try await client.requestPermission(
+            RequestPermissionRequest(
+                sessionId: session,
+                toolCall: toolCall,
+                options: Self.options
+            ))
         switch outcome {
         case .cancelled:
             log.info("\(tool) permission cancelled")
@@ -236,7 +243,8 @@ struct ProjectRoot: Sendable {
         if given.hasPrefix("~") {
             throw outside(given)
         }
-        let candidate = given.hasPrefix("/")
+        let candidate =
+            given.hasPrefix("/")
             ? URL(filePath: given)
             : URL(filePath: path, directoryHint: .isDirectory).appending(path: given)
         let resolved = Self.resolveExistingPrefix(candidate.standardizedFileURL).trimmingTrailingSlash
@@ -257,7 +265,9 @@ struct ProjectRoot: Sendable {
     /// takes a folder grant from the app's window. Client-backed file I/O doesn't need one.
     func requireDiskAccess() throws(ToolFailure) {
         guard FolderGrants.covers(path) else {
-            throw ToolFailure("Foundation Models ACP can't read \(path) from disk yet. Tell the user to open the Foundation Models ACP app and grant access to this folder (or a folder that contains it), then try again.")
+            throw ToolFailure(
+                "Foundation Models ACP can't read \(path) from disk yet. Tell the user to open the Foundation Models ACP app and grant access to this folder (or a folder that contains it), then try again."
+            )
         }
     }
 

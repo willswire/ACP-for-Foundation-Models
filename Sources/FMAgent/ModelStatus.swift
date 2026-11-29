@@ -18,7 +18,8 @@ public struct ModelStatus: Sendable, Equatable {
         let quota: String
         let isWarning: Bool
         if DebugOverrides.simulateQuotaExhausted || usage.isLimitReached {
-            quota = "Usage limit reached. "
+            quota =
+                "Usage limit reached. "
                 + (usage.resetDate.map { "It resets \($0.formatted(.relative(presentation: .named)))." } ?? "Try again later.")
             isWarning = true
         } else if case .belowLimit(let below) = usage.status, below.isApproachingLimit {

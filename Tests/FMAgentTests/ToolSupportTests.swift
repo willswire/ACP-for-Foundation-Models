@@ -1,6 +1,7 @@
-@testable import FMAgent
 import Foundation
 import Testing
+
+@testable import FMAgent
 
 @Suite("Path confinement")
 struct ProjectRootTests {
@@ -16,14 +17,16 @@ struct ProjectRootTests {
 
     let root = ProjectRoot(cwd: Self.project.path(percentEncoded: false))
 
-    @Test("Paths inside the project resolve", arguments: [
-        ("src/a.swift", "src/a.swift"),
-        ("./src/../src/a.swift", "src/a.swift"),
-        ("", "."),
-        (".", "."),
-        ("src/new-file.swift", "src/new-file.swift"),
-        ("inner/a.swift", "src/a.swift"),
-    ])
+    @Test(
+        "Paths inside the project resolve",
+        arguments: [
+            ("src/a.swift", "src/a.swift"),
+            ("./src/../src/a.swift", "src/a.swift"),
+            ("", "."),
+            (".", "."),
+            ("src/new-file.swift", "src/new-file.swift"),
+            ("inner/a.swift", "src/a.swift"),
+        ])
     func inside(_ given: String, _ expected: String) throws {
         #expect(try root.resolve(given).relative == expected)
     }
@@ -35,9 +38,11 @@ struct ProjectRootTests {
         #expect(location.absolute == root.path + "/src/a.swift")
     }
 
-    @Test("Paths outside the project are refused", arguments: [
-        "/etc/hosts", "..", "../outside.txt", "src/../../x", "escape/hosts", "escape", "~/.ssh/id_rsa",
-    ])
+    @Test(
+        "Paths outside the project are refused",
+        arguments: [
+            "/etc/hosts", "..", "../outside.txt", "src/../../x", "escape/hosts", "escape", "~/.ssh/id_rsa",
+        ])
     func outside(_ given: String) {
         #expect(throws: ToolFailure.self) { try root.resolve(given) }
     }
@@ -76,22 +81,26 @@ struct OutputCapTests {
 
 @Suite("Folder grants")
 struct FolderGrantsTests {
-    @Test("A folder contains itself and its descendants", arguments: [
-        ("/Users/you/Developer", "/Users/you/Developer"),
-        ("/Users/you/Developer", "/Users/you/Developer/app"),
-        ("/Users/you/Developer/", "/Users/you/Developer/app/src"),
-        ("/", "/Users/you"),
-    ])
+    @Test(
+        "A folder contains itself and its descendants",
+        arguments: [
+            ("/Users/you/Developer", "/Users/you/Developer"),
+            ("/Users/you/Developer", "/Users/you/Developer/app"),
+            ("/Users/you/Developer/", "/Users/you/Developer/app/src"),
+            ("/", "/Users/you"),
+        ])
     func contains(_ folder: String, _ path: String) {
         #expect(FolderGrants.contains(folder, path))
     }
 
-    @Test("Siblings, parents, and shared prefixes are not contained", arguments: [
-        ("/Users/you/Developer", "/Users/you/Developer-old"),
-        ("/Users/you/Developer", "/Users/you"),
-        ("/Users/you/Developer", "/Users/you/Documents/app"),
-        ("/Users/you/Developer", "/Users/you/Developer/../Documents"),
-    ])
+    @Test(
+        "Siblings, parents, and shared prefixes are not contained",
+        arguments: [
+            ("/Users/you/Developer", "/Users/you/Developer-old"),
+            ("/Users/you/Developer", "/Users/you"),
+            ("/Users/you/Developer", "/Users/you/Documents/app"),
+            ("/Users/you/Developer", "/Users/you/Developer/../Documents"),
+        ])
     func excludes(_ folder: String, _ path: String) {
         #expect(!FolderGrants.contains(folder, path))
     }

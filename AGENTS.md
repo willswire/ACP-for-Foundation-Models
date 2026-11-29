@@ -15,6 +15,7 @@ Foundation Models ACP (binary `fm-acp`) is an [Agent Client Protocol](https://ag
 - `docs/adr/`: architecture decision records.
 - `docs/app-store.md`: App Store Connect and TestFlight metadata, privacy answers, and review notes.
 - `registry/fm-acp/`: the ACP Registry entry (`agent.json`; `icon.svg`, 16×16 `currentColor`, derived from the glyph in `icon-source.svg`).
+- `.github/workflows/`: `lint.yml` (swift format, the registry entry), `pr-title.yml` (Conventional Commits titles; separate so title edits can't cancel code checks), `test.yml` (`swift test`, unsigned Xcode builds), `release.yml` (release-please, then the notarized launcher to the GitHub Release and the app to TestFlight, both built from the release tag; it also starts Lint and Test on release PRs, which `GITHUB_TOKEN` can't trigger otherwise). `release-please-config.json` and `.release-please-manifest.json` drive versions; release builds pass `MARKETING_VERSION` on the command line, so the project's own value only matters for local builds. `scripts/import-signing.sh` sets up signing in CI.
 - `scripts/package.sh` builds Release and writes `dist/fm-acp-darwin-aarch64.zip` + `.sha256`. `scripts/package-launcher.sh [binary]` zips the launcher into `dist/fm-acp-launcher-darwin-aarch64.zip`; given the notarized binary exported from Xcode, it also updates `agent.json`. `scripts/install.sh` installs the app into `~/Applications` and, if its zip exists, the launcher into `~/.local/bin`.
 
 ## Naming
@@ -43,6 +44,8 @@ When code and memory disagree, check these:
 ## Checking your work
 
 - `swift test` — ACPWire transcripts and coding tests, plus FMAgent tool-plumbing tests.
+- `xcrun swift format lint --strict --recursive Sources Tests App Launcher Package.swift` — formatting, per `.swift-format`. Fix with `xcrun swift format format -i -r` on the same paths.
+- Commit messages and PR titles are Conventional Commits (`feat:`, `fix:`, `chore:`…); release-please builds versions and the changelog from them.
 - Agent behaviour is tested by hand in Zed with `dev: open acp logs`.
 
 ## Diagnostics

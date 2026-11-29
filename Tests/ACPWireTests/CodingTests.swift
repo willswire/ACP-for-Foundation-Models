@@ -1,6 +1,7 @@
-@testable import ACPWire
 import Foundation
 import Testing
+
+@testable import ACPWire
 
 @Suite("Coding")
 struct CodingTests {
@@ -14,9 +15,10 @@ struct CodingTests {
     func terminal() throws {
         #expect(try JSONValue(encoding: ToolCallContent.terminal("term-1")) == ["type": "terminal", "terminalId": "term-1"])
         let create = CreateTerminalRequest(sessionId: "s", command: "/bin/sh", args: ["-c", "git status"], cwd: "/p", outputByteLimit: 100)
-        #expect(try JSONValue(encoding: create) == [
-            "sessionId": "s", "command": "/bin/sh", "args": ["-c", "git status"], "cwd": "/p", "outputByteLimit": 100,
-        ])
+        #expect(
+            try JSONValue(encoding: create) == [
+                "sessionId": "s", "command": "/bin/sh", "args": ["-c", "git status"], "cwd": "/p", "outputByteLimit": 100,
+            ])
     }
 
     @Test("Terminal results decode, with or without an exit status")
@@ -65,12 +67,14 @@ struct CodingTests {
 
 @Suite("Compaction")
 struct CompactionCodingTests {
-    @Test("session.compaction is detected, absent or null means unsupported", arguments: [
-        (#"{"protocolVersion":1,"clientCapabilities":{"session":{"compaction":{}}}}"#, true),
-        (#"{"protocolVersion":1,"clientCapabilities":{"session":{"compaction":null}}}"#, false),
-        (#"{"protocolVersion":1,"clientCapabilities":{"session":{}}}"#, false),
-        (#"{"protocolVersion":1}"#, false),
-    ])
+    @Test(
+        "session.compaction is detected, absent or null means unsupported",
+        arguments: [
+            (#"{"protocolVersion":1,"clientCapabilities":{"session":{"compaction":{}}}}"#, true),
+            (#"{"protocolVersion":1,"clientCapabilities":{"session":{"compaction":null}}}"#, false),
+            (#"{"protocolVersion":1,"clientCapabilities":{"session":{}}}"#, false),
+            (#"{"protocolVersion":1}"#, false),
+        ])
     func capability(_ json: String, _ expected: Bool) throws {
         let request = try JSONCoding.decoder.decode(InitializeRequest.self, from: Data(json.utf8))
         #expect(request.clientCapabilities.compaction == expected)
@@ -81,7 +85,10 @@ struct CompactionCodingTests {
         let started = try JSONValue(encoding: SessionUpdate.compactionUpdate(compactionId: "c1", status: .inProgress))
         #expect(started == ["sessionUpdate": "compaction_update", "compactionId": "c1", "status": "in_progress"])
         let done = try JSONValue(encoding: SessionUpdate.compactionUpdate(compactionId: "c1", status: .completed, summary: [.text("- read big.txt")]))
-        #expect(done == ["sessionUpdate": "compaction_update", "compactionId": "c1", "status": "completed",
-                         "summary": [["type": "text", "text": "- read big.txt"]]])
+        #expect(
+            done == [
+                "sessionUpdate": "compaction_update", "compactionId": "c1", "status": "completed",
+                "summary": [["type": "text", "text": "- read big.txt"]],
+            ])
     }
 }

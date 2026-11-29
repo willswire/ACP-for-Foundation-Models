@@ -5,13 +5,13 @@ import PackageDescription
 // Keep in step with the Swift settings of the app and launcher targets in
 // App/ACP for Foundation Models.xcodeproj, so every module compiles with the same rules.
 let swiftSettings: [SwiftSetting] = [
-    .enableUpcomingFeature("MemberImportVisibility"),
+    .enableUpcomingFeature("MemberImportVisibility")
 ]
 
 let package = Package(
     name: "fm-acp",
     platforms: [
-        .macOS("27.0"),
+        .macOS("27.0")
     ],
     products: [
         .library(name: "ACPWire", targets: ["ACPWire"]),
