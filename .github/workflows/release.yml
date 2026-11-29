@@ -27,6 +27,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
+      actions: write # to start Lint and Test on the release PR
       contents: write
       pull-requests: write
     outputs:
@@ -39,6 +40,16 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+      # PRs opened with GITHUB_TOKEN trigger no pull_request workflows, but
+      # workflow_dispatch is allowed, and its checks land on the PR's head commit.
+      - name: Validate the release PR
+        if: steps.release.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+        run: |
+          gh workflow run lint.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
+          gh workflow run test.yml --repo "$GITHUB_REPOSITORY" --ref "$BRANCH"
 
   launcher:
     name: Launcher → GitHub Release
@@ -52,8 +63,10 @@ jobs:
       TAG: ${{ needs.release-please.outputs.tag_name }}
       GH_TOKEN: ${{ github.token }}
     steps:
+      # The tag, not the triggering commit: a queued run can release a later merge.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
           fetch-depth: 0 # the last step rebases onto main before pushing agent.json
       - name: Select Xcode
         run: sudo xcode-select -s "$XCODE"
@@ -108,7 +121,9 @@ jobs:
           git add registry/fm-acp/agent.json
           git diff --cached --quiet && exit 0
           git commit -m "chore(registry): point fm-acp at $TAG"
-          git pull --rebase origin main
+          # Checked out at the tag (detached), so rebase onto main's tip explicitly.
+          git fetch origin main
+          git rebase origin/main
           git push origin HEAD:main
 
   testflight:
@@ -123,6 +138,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release-please.outputs.tag_name }}
           persist-credentials: false
       - name: Select Xcode
         run: sudo xcode-select -s "$XCODE"
