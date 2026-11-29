@@ -1,0 +1,30 @@
+name: PR title
+
+# Separate from Lint so that editing a title can't cancel or replace the code checks.
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+permissions: {}
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: PR title
+    runs-on: ubuntu-latest
+    steps:
+      # Squash merges make the PR title the commit message release-please reads.
+      - name: Check for a Conventional Commits title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          pattern='^(feat|fix|perf|refactor|docs|test|build|ci|chore|style|revert)(\([a-z0-9._-]+\))?!?: .+'
+          if [[ ! "$TITLE" =~ $pattern ]]; then
+            echo "::error::PR title \"$TITLE\" isn't a Conventional Commit (e.g. \"feat: add X\", \"fix(launcher): Y\")."
+            exit 1
+          fi
