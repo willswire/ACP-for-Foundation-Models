@@ -61,7 +61,7 @@ echo "    sha256 $sha"
 
 if (( release )); then
     echo "==> Updating ${agent_json#$root/}"
-    url="https://github.com/willswire/ACP-for-Foundation-Models/releases/download/v$version/${zip:t}"
+    url="https://github.com/willswire/fm-acp/releases/download/v$version/${zip:t}"
     # Line edits rather than plutil, which would reorder keys and escape slashes.
     sed -i '' -E \
         -e "s#^(  \"version\": )\"[^\"]*\"#\\1\"$version\"#" \

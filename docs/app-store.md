@@ -8,7 +8,7 @@ Metadata and review notes for the TestFlight beta. Bundle ID `com.willswire.fm-a
 - **Subtitle:** Apple's model as a Zed agent
 - **Category:** Developer Tools
 - **Keywords:** zed,agent,acp,coding,assistant,foundation models,private cloud compute,editor
-- **Support / marketing URL:** https://github.com/willswire/ACP-for-Foundation-Models
+- **Support / marketing URL:** https://github.com/willswire/fm-acp
 - **Feedback:** TestFlight feedback, or GitHub issues.
 
 ## Beta app description
