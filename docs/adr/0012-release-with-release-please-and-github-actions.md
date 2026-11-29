@@ -6,6 +6,8 @@ Date: 2026-11-28
 
 Accepted
 
+Amended by [14. Publish the registry entry with the release](0014-publish-the-registry-entry-with-the-release.md)
+
 ## Context
 
 A release has several steps: sign and notarize the launcher, attach it to a GitHub Release, keep `agent.json` in step with it, and upload the app to TestFlight. Done by hand, these steps drift apart.

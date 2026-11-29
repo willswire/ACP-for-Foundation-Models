@@ -5,7 +5,10 @@
 #   scripts/import-signing.sh
 #
 # Reads (from the environment):
-#   SIGNING_CERTIFICATES_P12_BASE64, P12_PASSWORD    identities to import
+#   DEVELOPER_ID_P12_BASE64, DISTRIBUTION_P12_BASE64, INSTALLER_P12_BASE64
+#                                                    identities to import, one per .p12; set
+#                                                    only the ones the job needs (at least one)
+#   P12_PASSWORD                                     the password of every .p12
 #   APP_STORE_CONNECT_KEY_BASE64                     the .p8 API key
 #   MAC_APP_STORE_PROFILE_BASE64 (optional)          provisioning profile to install
 # Writes to $GITHUB_ENV: APP_STORE_CONNECT_KEY_PATH, and PROFILE_NAME if a profile was installed.
@@ -16,15 +19,27 @@ keychain="$RUNNER_TEMP/signing.keychain-db"
 keychain_password=$(openssl rand -base64 24)
 
 echo "==> Importing signing identities"
-print -rn -- "$SIGNING_CERTIFICATES_P12_BASE64" | base64 --decode -o "$RUNNER_TEMP/signing.p12"
 security create-keychain -p "$keychain_password" "$keychain"
 security set-keychain-settings -lut 21600 "$keychain"
 security unlock-keychain -p "$keychain_password" "$keychain"
-security import "$RUNNER_TEMP/signing.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain"
+# One .p12 per identity: Keychain Access gives every export the same localKeyID, so
+# identities merged into one .p12 collapse into one when it's imported.
+count=0
+for name in DEVELOPER_ID DISTRIBUTION INSTALLER; do
+    var="${name}_P12_BASE64"
+    [[ -n "${(P)var:-}" ]] || continue
+    echo "    $var"
+    p12="$RUNNER_TEMP/${name:l}.p12"
+    print -rn -- "${(P)var}" | base64 --decode -o "$p12"
+    security import "$p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$keychain" >/dev/null
+    rm -f "$p12"
+    count=$((count + 1))
+done
+(( count > 0 )) || { echo "error: no *_P12_BASE64 identity given" >&2; exit 1; }
 security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain" >/dev/null
 security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
-rm -f "$RUNNER_TEMP/signing.p12"
-security find-identity -v -p codesigning "$keychain" | sed 's/^/    /'
+# No -p codesigning, so the installer identity is listed too.
+security find-identity -v "$keychain" | sed 's/^/    /'
 
 echo "==> Writing the App Store Connect API key"
 key="$RUNNER_TEMP/AuthKey.p8"
