@@ -272,13 +272,18 @@ public actor FMAgent: ACPAgent {
         } catch  where session.cancelRequested || error is CancellationError {
             // Per ACP, aborts surface as the `cancelled` stop reason, never as an error.
             stopReason = .cancelled
+        } catch {
+            // The turn may have streamed before failing (e.g. a network error), so the
+            // meter would otherwise keep the previous turn's usage.
+            await reportUsage(session, id: request.sessionId)
+            throw error
         }
         let contextSize = await contextSize(session.model)
         let toolCalls = await session.budget.used
         if sessions[request.sessionId] === session {
             save(session, id: request.sessionId)
-            await reportUsage(session, id: request.sessionId)
         }
+        await reportUsage(session, id: request.sessionId)
         log.notice(
             "turn in \(request.sessionId) ended: \(stopReason.rawValue) (\(session.model.rawValue), mode \(session.mode.rawValue), \(session.tokenCount)/\(contextSize) tokens, \(session.lastReasoningTokens) reasoning, \(toolCalls) tool calls)"
         )
@@ -426,8 +431,12 @@ public actor FMAgent: ACPAgent {
     }
 
     /// Tells the client how full the session's context is, for its context meter.
+    /// Skipped if, while the context size was looked up, the session was closed or
+    /// moved to another model (whose own report is then the current one).
     private func reportUsage(_ session: ChatSession, id: SessionID) async {
-        let size = await contextSize(session.model)
+        let model = session.model
+        let size = await contextSize(model)
+        guard sessions[id] === session, session.model == model else { return }
         await client.sessionUpdate(.usageUpdate(used: session.tokenCount, size: size), session: id)
     }
 
